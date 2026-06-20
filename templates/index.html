@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Панель администратора публикаций и анкет Telegram-бота">
+    <title>Админ-панель Voronka Bot</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0b0914 0%, #151129 100%);
+            --glass-bg: rgba(26, 21, 48, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.07);
+            --text-primary: #ffffff;
+            --text-secondary: #9ea2c0;
+            --accent-color: #6366f1;
+            --accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            --accent-hover: #4f46e5;
+            --success-color: #10b981;
+            --success-bg: rgba(16, 185, 129, 0.15);
+            --danger-color: #ef4444;
+            --danger-bg: rgba(239, 68, 68, 0.15);
+            --warning-color: #f59e0b;
+            --card-radius: 16px;
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            width: 260px;
+            background: rgba(16, 13, 33, 0.85);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            padding: 24px 16px;
+            position: fixed;
+            height: 100vh;
+            z-index: 10;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 36px;
+            padding-left: 8px;
+        }
+
+        .logo-icon {
+            font-size: 24px;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-text {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .nav-item button {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 12px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: left;
+            transition: var(--transition-smooth);
+        }
+
+        .nav-item button:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.03);
+            transform: translateX(4px);
+        }
+
+        .nav-item.active button {
+            color: var(--text-primary);
+            background: var(--accent-gradient);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .sidebar-footer {
+            padding-top: 16px;
+            border-top: 1px solid var(--glass-border);
+            color: var(--text-secondary);
+            font-size: 11px;
+            text-align: center;
+        }
+
+        /* Main Content Area */
+        .main-content {
+            margin-left: 260px;
+            flex: 1;
+            padding: 40px;
+            max-width: 1200px;
+            width: calc(100% - 260px);
+        }
+
+        header {
+            margin-bottom: 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* Tab Content panels */
+        .tab-panel {
+            display: none;
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Analytics View */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--card-radius);
+            padding: 24px;
+            transition: var(--transition-smooth);
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(99, 102, 241, 0.25);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .stat-card-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-card-icon {
+            font-size: 20px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-color);
+        }
+
+        .stat-card-value {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .stat-card-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Funnel Builder View */
+        .funnel-timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            position: relative;
+        }
+
+        .funnel-timeline::before {
+            content: '';
+            position: absolute;
+            left: 27px;
+            top: 20px;
+            bottom: 20px;
+            width: 2px;
+            background: rgba(255, 255, 255, 0.05);
+            z-index: 1;
+        }
+
+        .timeline-step {
+            display: flex;
+            gap: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .step-badge {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: var(--glass-bg);
+            border: 2px solid var(--accent-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.2);
+            flex-shrink: 0;
+        }
+
+        .timeline-step.completed .step-badge {
+            border-color: var(--success-color);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+        }
+
+        .step-content-card {
+            flex: 1;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--card-radius);
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .step-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .step-info-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .step-tag {
+            font-size: 11px;
+            color: var(--text-primary);
+            font-weight: 500;
+            background: rgba(255, 255, 255, 0.04);
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .step-tag.active {
+            border-color: rgba(99, 102, 241, 0.3);
+            color: #a5b4fc;
+            background: rgba(99, 102, 241, 0.08);
+        }
+
+        .step-tag.completed {
+            border-color: rgba(16, 185, 129, 0.3);
+            color: #a7f3d0;
+            background: rgba(16, 185, 129, 0.08);
+        }
+
+        .step-tag.time {
+            border-color: rgba(245, 158, 11, 0.3);
+            color: #fde68a;
+            background: rgba(245, 158, 11, 0.08);
+        }
+
+        .step-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .step-body-text {
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-line;
+            color: #e5e7eb;
+        }
+
+        .step-media-preview-container {
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+        }
+
+        .step-media-thumb {
+            max-width: 280px;
+            max-height: 160px;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            object-fit: cover;
+        }
+
+        .step-button-preview {
+            display: flex;
+            align-items: center;
+        }
+
+        .preview-inline-btn {
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: #a5b4fc;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .preview-btn-link {
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+
+        /* Tables & Forms */
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: var(--card-radius);
+            border: 1px solid var(--glass-border);
+            background: rgba(16, 13, 33, 0.4);
+            backdrop-filter: blur(16px);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th, td {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.02);
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .user-tag {
+            background: rgba(99, 102, 241, 0.15);
+            color: #a5b4fc;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-family: monospace;
+        }
+
+        .settings-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            max-width: 800px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .form-control {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            transition: var(--transition-smooth);
+            width: 100%;
+        }
+
+        .form-control:focus {
+            border-color: var(--accent-color);
+            background: rgba(255, 255, 255, 0.05);
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.15);
+        }
+
+        textarea.form-control {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .format-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+
+        .format-toolbar .fmt-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--glass-border);
+            color: var(--text-primary);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            min-width: 34px;
+            text-align: center;
+        }
+
+        .format-toolbar .fmt-btn:hover {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: rgba(99, 102, 241, 0.5);
+        }
+
+        .format-toolbar .fmt-hint {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-left: auto;
+            flex: 1 1 200px;
+            text-align: right;
+        }
+
+        .btn-test {
+            background: linear-gradient(135deg, #10b981, #059669);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.25);
+        }
+
+        .btn-test:hover {
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-test:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Стилизация опций выпадающих списков на белый фон с темным текстом */
+        select.form-control option {
+            background-color: #ffffff !important;
+            color: #0b0914 !important;
+        }
+
+        /* Buttons & Switches */
+        .btn {
+            background: var(--accent-gradient);
+            color: var(--text-primary);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition-smooth);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.35);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.06);
+            box-shadow: none;
+            border: 1px solid var(--glass-border);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-danger {
+            background: var(--danger-bg);
+            color: var(--danger-color);
+            box-shadow: none;
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.25);
+        }
+
+        .btn-success {
+            background: var(--success-bg);
+            color: var(--success-color);
+            box-shadow: none;
+            text-decoration: none;
+        }
+
+        .btn-success:hover {
+            background: rgba(16, 185, 129, 0.25);
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .toggle-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .toggle-title {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .toggle-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(255, 255, 255, 0.08);
+            transition: .3s;
+            border-radius: 24px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: var(--text-secondary);
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--success-color);
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(24px);
+            background-color: #ffffff;
+        }
+
+        .settings-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .api-status-info {
+            font-size: 13px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .api-status-info.error {
+            background: var(--danger-bg);
+            color: var(--danger-color);
+            display: block;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .api-status-info.success {
+            background: var(--success-bg);
+            color: var(--success-color);
+            display: block;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        /* Glass Modals */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--transition-smooth);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-container {
+            background: rgba(22, 18, 43, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--card-radius);
+            width: 90%;
+            max-width: 580px;
+            padding: 32px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            transform: scale(0.95);
+            transition: var(--transition-smooth);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.active .modal-container {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .modal-close-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 200;
+        }
+
+        .toast {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(20px);
+            padding: 14px 20px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 280px;
+            font-size: 13px;
+            font-weight: 500;
+            animation: slideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .toast.success { border-left: 4px solid var(--success-color); }
+        .toast.error { border-left: 4px solid var(--danger-color); }
+        .toast.info { border-left: 4px solid var(--accent-color); }
+    </style>
+</head>
+<body>
+
+    <!-- Навигация на боковой панели -->
+    <nav class="sidebar">
+        <div class="logo-container">
+            <span class="logo-icon">🌪️</span>
+            <span class="logo-text">Voronka Bot</span>
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item active" id="nav-dashboard">
+                <button onclick="switchTab('dashboard')">📊 Аналитика</button>
+            </li>
+            <li class="nav-item" id="nav-funnel">
+                <button onclick="switchTab('funnel')">🛠️ Публикации</button>
+            </li>
+            <li class="nav-item" id="nav-responses">
+                <button onclick="switchTab('responses')">📝 Анкеты</button>
+            </li>
+            <li class="nav-item" id="nav-settings">
+                <button onclick="switchTab('settings')">⚙️ Настройки</button>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <p>Панель управления v2.1</p>
+        </div>
+    </nav>
+
+    <!-- Основной блок контента -->
+    <main class="main-content">
+        
+        <!-- Вкладка: АНАЛИТИКА -->
+        <section id="panel-dashboard" class="tab-panel active">
+            <header>
+                <div>
+                    <h1 id="title-main">📊 Аналитика бота</h1>
+                    <p class="subtitle">Метрики прохождения опросов и статистика публикаций</p>
+                </div>
+                <div>
+                    <button class="btn btn-secondary" id="btn-refresh" onclick="refreshAllData()">🔄 Обновить</button>
+                </div>
+            </header>
+
+            <div class="stats-grid">
+                <div class="card">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">Всего пользователей</span>
+                        <span class="stat-card-icon">👥</span>
+                    </div>
+                    <div class="stat-card-value" id="stat-total-users">0</div>
+                    <div class="stat-card-desc">Запустили бота</div>
+                </div>
+                <div class="card">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">Анкет заполнено</span>
+                        <span class="stat-card-icon">📝</span>
+                    </div>
+                    <div class="stat-card-value" id="stat-total-surveys">0</div>
+                    <div class="stat-card-desc">Ответы в базе данных</div>
+                </div>
+                <div class="card">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">Конверсия опроса</span>
+                        <span class="stat-card-icon">🎯</span>
+                    </div>
+                    <div class="stat-card-value" id="stat-conversion">0%</div>
+                    <div class="stat-card-desc">Доля заполнивших анкету</div>
+                </div>
+                <div class="card">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">Запланировано</span>
+                        <span class="stat-card-icon">⏳</span>
+                    </div>
+                    <div class="stat-card-value" id="stat-active-posts">0</div>
+                    <div class="stat-card-desc">Активные рассылки</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom: 12px;">📊 Руководство по расписанию и медиа</h3>
+                <p style="font-size: 14px; line-height: 1.6; color: var(--text-secondary);">
+                    Бот работает по глобальному расписанию вещания. Все запланированные публикации отправляются сразу <b>всем пользователям</b>. 
+                    После отправки сообщения с режимом «Повторять периодически», время следующей отправки рассчитывается <b>после публикации</b> с заданным вами интервалом (от 1 до 24 часов). 
+                    Для настройки времени отправки в вашем регионе укажите правильный часовой пояс во вкладке «Настройки». 
+                    Теперь к любому сообщению вы можете добавить **изображение (фото)** или **видео** — указав прямую URL-ссылку либо загрузив файл со своего компьютера прямо на сервер бота.
+                </p>
+            </div>
+        </section>
+
+        <!-- Вкладка: КОНСТРУКТОР ПУБЛИКАЦИЙ -->
+        <section id="panel-funnel" class="tab-panel">
+            <header>
+                <div>
+                    <h1>🛠️ Планировщик публикаций</h1>
+                    <p class="subtitle">Планируйте контент с медиавложениями на конкретное время и настраивайте периодические повторы</p>
+                </div>
+                <div>
+                    <button class="btn" id="btn-add-step" onclick="openStepModal('add')">➕ Запланировать пост</button>
+                </div>
+            </header>
+
+            <div class="funnel-timeline" id="funnel-timeline-container">
+                <!-- Сюда рендерятся публикации -->
+            </div>
+        </section>
+
+        <!-- Вкладка: РЕЗУЛЬТАТЫ АНКЕТ -->
+        <section id="panel-responses" class="tab-panel">
+            <header>
+                <div>
+                    <h1>📝 Заполненные анкеты</h1>
+                    <p class="subtitle">Результаты анкетирования пользователей (/anketa)</p>
+                </div>
+                <div>
+                    <a href="/api/download" class="btn btn-success" id="btn-download-csv">📥 Скачать CSV (Excel)</a>
+                </div>
+            </header>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Дата заполнения</th>
+                            <th>Telegram ID</th>
+                            <th>Никнейм</th>
+                            <th>Имя</th>
+                            <th>Возраст</th>
+                            <th>Ниша</th>
+                        </tr>
+                    </thead>
+                    <tbody id="responses-table-body">
+                        <!-- Сюда подгружаются ответы -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Вкладка: НАСТРОЙКИ -->
+        <section id="panel-settings" class="tab-panel">
+            <header>
+                <div>
+                    <h1>⚙️ Системные настройки</h1>
+                    <p class="subtitle">Настройки интеграции с Google Sheets и системного времени</p>
+                </div>
+            </header>
+
+            <div class="card settings-grid">
+                <div class="toggle-container">
+                    <div class="toggle-info">
+                        <span class="toggle-title">Включить интеграцию с Google Sheets</span>
+                        <span class="toggle-desc">Автоматически выгружать ответы анкет в Google таблицу</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="gsheet-enabled">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label for="gsheet-id">Spreadsheet ID (ID Google Таблицы)</label>
+                    <input type="text" id="gsheet-id" class="form-control" placeholder="Например: 1aBcDeFgHiJkLmNoPqRsTuVwXyZ123456789">
+                </div>
+
+                <div class="form-group">
+                    <label for="gsheet-name">Имя листа таблицы</label>
+                    <input type="text" id="gsheet-name" class="form-control" placeholder="Sheet1 или Лист1">
+                </div>
+
+                <div class="form-group">
+                    <label for="gsheet-creds">Приватный JSON-ключ сервисного аккаунта</label>
+                    <textarea id="gsheet-creds" class="form-control" placeholder='Скопируйте текст JSON-файла ключа сервисного аккаунта.'></textarea>
+                    <span class="subtitle" style="font-size: 11px;" id="gsheet-creds-info">Не забудьте выдать доступ "Редактор" почте сервисного аккаунта!</span>
+                </div>
+
+                <div class="form-group" style="margin-top: 24px; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, 0.05);">
+                    <label for="settings-timezone">⏰ Часовой пояс публикаций (относительно МСК)</label>
+                    <select id="settings-timezone" class="form-control">
+                        <option value="-2">МСК-2 (UTC+1)</option>
+                        <option value="-1">МСК-1 (UTC+2)</option>
+                        <option value="0" selected>МСК+0 (UTC+3 - Москва)</option>
+                        <option value="1">МСК+1 (UTC+4 - Самара)</option>
+                        <option value="2">МСК+2 (UTC+5 - Екатеринбург)</option>
+                        <option value="3">МСК+3 (UTC+6 - Омск)</option>
+                        <option value="4">МСК+4 (UTC+7 - Красноярск)</option>
+                        <option value="5">МСК+5 (UTC+8 - Иркутск)</option>
+                        <option value="6">МСК+6 (UTC+9 - Якутск)</option>
+                        <option value="7">МСК+7 (UTC+10 - Владивосток)</option>
+                        <option value="8">МСК+8 (UTC+11 - Магадан)</option>
+                        <option value="9">МСК+9 (UTC+12 - Камчатка)</option>
+                    </select>
+                    <span class="subtitle" style="font-size: 11px;">Время первой отправки публикаций будет ориентироваться на выбранную временную зону.</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="settings-cdn-url">🌐 CDN Base URL (Базовый URL для медиафайлов)</label>
+                    <input type="text" id="settings-cdn-url" class="form-control" placeholder="Например: https://cdn.yourdomain.com или https://your-cloudflare-tunnel.com">
+                    <span class="subtitle" style="font-size: 11px;">Если заполнено, все загружаемые файлы будут сохраняться с этим префиксом. Полезно при работе через Cloudflare, Selectel, BunnyCDN или туннели.</span>
+                </div>
+
+                <div class="api-status-info" id="api-test-status"></div>
+
+                <div class="settings-actions">
+                    <button class="btn btn-secondary" id="btn-test-settings" onclick="testGSheetsConnection()">🔍 Проверить подключение к Google</button>
+                    <button class="btn" id="btn-save-settings" onclick="saveGSheetsSettings()">💾 Сохранить настройки</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Модальное окно создания/редактирования публикаций -->
+    <div class="modal-overlay" id="step-modal-overlay">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modal-step-title">Запланировать публикацию</h3>
+                <button class="modal-close-btn" onclick="closeStepModal()">&times;</button>
+            </div>
+            
+            <input type="hidden" id="modal-step-id">
+            
+            <div class="form-group">
+                <label for="modal-post-media-type">Тип вложения (Медиафайлы)</label>
+                <select id="modal-post-media-type" class="form-control" onchange="toggleMediaInputs()">
+                    <option value="text">Без медиа (Только текст)</option>
+                    <option value="photo">Изображение (Фото)</option>
+                    <option value="video">Видеоролик (Видео)</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="media-url-form-group" style="display: none;">
+                <label for="modal-post-media-url">Ссылка на медиафайл или Telegram File ID</label>
+                <input type="text" id="modal-post-media-url" class="form-control" placeholder="Вставьте URL на фото/видео или готовый Telegram File ID" oninput="updateModalMediaPreview()">
+                <span class="subtitle" style="font-size: 11px;">Например: https://site.com/image.jpg или ID файла из Telegram.</span>
+            </div>
+
+            <div class="form-group" id="media-upload-form-group" style="display: none;">
+                <label>Загрузить медиафайл на сервер</label>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <input type="file" id="modal-post-media-file" class="form-control" accept="image/*,video/*" style="padding: 8px;" onchange="uploadMediaFile()">
+                    <button type="button" class="btn btn-secondary" onclick="uploadMediaFile()" style="flex-shrink: 0; padding: 12px;">📤 Загрузить</button>
+                </div>
+                <div id="media-upload-preview" style="font-size: 11px; margin-top: 5px; color: var(--success-color); display: none;"></div>
+            </div>
+
+            <!-- Блок предпросмотра медиафайла -->
+            <div id="modal-media-preview-container" style="display: none; margin-bottom: 20px; text-align: center;">
+                <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; text-align: left;">🖼️ Предпросмотр вложения</label>
+                <div style="background: rgba(0,0,0,0.25); border-radius: 8px; padding: 10px; display: inline-block; max-width: 100%; border: 1px solid var(--glass-border);">
+                    <img id="modal-media-preview-image" style="display: none; max-width: 100%; max-height: 180px; border-radius: 6px; object-fit: contain;" />
+                    <video id="modal-media-preview-video" style="display: none; max-width: 100%; max-height: 180px; border-radius: 6px; object-fit: contain;" controls></video>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="modal-step-content">Текст сообщения в боте (или описание под медиа)</label>
+                <div class="format-toolbar">
+                    <button type="button" class="fmt-btn" title="Жирный" onclick="wrapTextFormat('**', '**')"><b>B</b></button>
+                    <button type="button" class="fmt-btn" title="Курсив" onclick="wrapTextFormat('_', '_')"><i>I</i></button>
+                    <button type="button" class="fmt-btn" title="Подчёркнутый" onclick="wrapTextFormat('__', '__')"><u>U</u></button>
+                    <button type="button" class="fmt-btn" title="Зачёркнутый" onclick="wrapTextFormat('~~', '~~')"><s>S</s></button>
+                    <button type="button" class="fmt-btn" title="Скрытый (спойлер)" onclick="wrapTextFormat('||', '||')">👁</button>
+                    <button type="button" class="fmt-btn" title="Код" onclick="wrapTextFormat('`', '`')">&lt;/&gt;</button>
+                    <span class="fmt-hint">Вставляйте текст из Telegram — сохранятся премиум-эмодзи и форматирование</span>
+                </div>
+                <textarea id="modal-step-content" class="form-control" placeholder="Текст сообщения... Поддерживается Markdown: **жирный**, _курсив_, __подчёркнутый__, ~~зачёркнутый~~, ||скрытый||, `код`" style="min-height: 140px;"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="modal-post-datetime">Дата и время первого запуска</label>
+                <input type="datetime-local" id="modal-post-datetime" class="form-control" required>
+                <span class="subtitle" style="font-size: 11px;">Время указывается с учетом выбранного в настройках часового пояса.</span>
+            </div>
+
+            <div class="form-group">
+                <label for="modal-post-repeat-mode">Режим повтора</label>
+                <select id="modal-post-repeat-mode" class="form-control" onchange="toggleRepeatHoursInput()">
+                    <option value="once">Отправить единоразово</option>
+                    <option value="repeat">Повторять периодически</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="repeat-hours-form-group" style="display: none;">
+                <label for="modal-post-repeat-hours">Интервал повтора (каждые 1 - 24 ч)</label>
+                <input type="number" id="modal-post-repeat-hours" class="form-control" min="1" max="24" value="12">
+                <span class="subtitle" style="font-size: 11px;">Следующая отправка планируется ровно через X часов после завершения предыдущей публикации.</span>
+            </div>
+
+            <div class="form-group">
+                <label for="modal-step-btn-text">Текст инлайн-кнопки (необязательно)</label>
+                <input type="text" id="modal-step-btn-text" class="form-control" placeholder="Например: Заполнить анкету или Открыть подарок">
+            </div>
+
+            <div class="form-group">
+                <label for="modal-step-btn-url">Ссылка кнопки или команда (необязательно)</label>
+                <input type="text" id="modal-step-btn-url" class="form-control" placeholder="Например: https://site.com или /anketa">
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeStepModal()">Отмена</button>
+                <button class="btn btn-test" id="btn-test-step" onclick="testFunnelMessage()">🧪 Тест</button>
+                <button class="btn" id="btn-save-step" onclick="saveStepData()">Сохранить публикацию</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Контейнер для уведомлений -->
+    <div class="toast-container" id="toast-wrapper"></div>
+
+    <script>
+        // --- Navigation ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(`nav-${tabId}`).classList.add('active');
+            document.getElementById(`panel-${tabId}`).classList.add('active');
+            
+            if (tabId === 'dashboard') {
+                fetchDashboardStats();
+            } else if (tabId === 'funnel') {
+                fetchFunnelSteps();
+            } else if (tabId === 'responses') {
+                fetchSurveyResponses();
+            } else if (tabId === 'settings') {
+                fetchGSheetsSettings();
+            }
+        }
+
+        // --- Toast Notifications ---
+        function showToast(message, type = 'info') {
+            const wrapper = document.getElementById('toast-wrapper');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            let icon = 'ℹ️';
+            if (type === 'success') icon = '✅';
+            if (type === 'error') icon = '❌';
+            
+            toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
+            wrapper.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = 'fadeIn 0.3s ease-out reverse forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // Helper to format dates
+        function convertToDateTimeLocal(sqliteStr) {
+            if (!sqliteStr) return "";
+            return sqliteStr.replace(" ", "T").slice(0, 16);
+        }
+
+        function toggleRepeatHoursInput() {
+            const mode = document.getElementById('modal-post-repeat-mode').value;
+            const group = document.getElementById('repeat-hours-form-group');
+            if (mode === 'repeat') {
+                group.style.display = 'block';
+            } else {
+                group.style.display = 'none';
+            }
+        }
+
+        function toggleMediaInputs() {
+            const type = document.getElementById('modal-post-media-type').value;
+            const urlGroup = document.getElementById('media-url-form-group');
+            const uploadGroup = document.getElementById('media-upload-form-group');
+            
+            if (type === 'text') {
+                urlGroup.style.display = 'none';
+                uploadGroup.style.display = 'none';
+            } else {
+                urlGroup.style.display = 'block';
+                uploadGroup.style.display = 'block';
+            }
+            updateModalMediaPreview();
+        }
+
+        function updateModalMediaPreview() {
+            const type = document.getElementById('modal-post-media-type').value;
+            const url = document.getElementById('modal-post-media-url').value.trim();
+            const previewContainer = document.getElementById('modal-media-preview-container');
+            const previewImg = document.getElementById('modal-media-preview-image');
+            const previewVid = document.getElementById('modal-media-preview-video');
+            
+            previewContainer.style.display = 'none';
+            previewImg.style.display = 'none';
+            previewVid.style.display = 'none';
+            
+            if (type !== 'text' && url) {
+                let src = url;
+                if (!src.startsWith('http') && !src.startsWith('file') && src.includes('/')) {
+                    // Относительный путь, например media/filename.jpg
+                    src = '/' + src;
+                }
+                
+                // Проверим, является ли это пригодным для рендеринга (путь/URL)
+                const isRenderable = src.startsWith('http') || src.startsWith('/') || src.startsWith('data:');
+                
+                if (isRenderable) {
+                    previewContainer.style.display = 'block';
+                    if (type === 'photo') {
+                        previewImg.src = src;
+                        previewImg.style.display = 'inline-block';
+                    } else if (type === 'video') {
+                        previewVid.src = src;
+                        previewVid.style.display = 'inline-block';
+                    }
+                }
+            }
+        }
+
+        async function uploadMediaFile() {
+            const fileInput = document.getElementById('modal-post-media-file');
+            const preview = document.getElementById('media-upload-preview');
+            
+            if (!fileInput.files || fileInput.files.length === 0) {
+                showToast("Выберите файл для загрузки!", "error");
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            preview.style.display = 'block';
+            preview.style.color = 'var(--text-secondary)';
+            preview.innerText = "🔄 Загрузка файла на сервер...";
+            
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                if (response.ok) {
+                    document.getElementById('modal-post-media-url').value = data.url;
+                    preview.style.color = 'var(--success-color)';
+                    preview.innerText = `✅ Файл "${data.filename}" успешно загружен и прикреплен!`;
+                    showToast("Файл успешно загружен!", "success");
+                    updateModalMediaPreview();
+                } else {
+                    preview.style.color = 'var(--danger-color)';
+                    preview.innerText = `❌ Ошибка: ${data.message}`;
+                    showToast("Ошибка загрузки файла", "error");
+                }
+            } catch (err) {
+                console.error(err);
+                preview.style.color = 'var(--danger-color)';
+                preview.innerText = "❌ Ошибка соединения при загрузке файла.";
+                showToast("Ошибка соединения", "error");
+            }
+        }
+
+        // --- API & Data Handling ---
+        let currentFunnelData = [];
+
+        async function refreshAllData() {
+            const activeTab = document.querySelector('.nav-item.active').id.replace('nav-', '');
+            showToast("Обновление данных...", "info");
+            switchTab(activeTab);
+        }
+
+        // 1. Дашборд
+        async function fetchDashboardStats() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+                
+                document.getElementById('stat-total-users').innerText = data.stats.total_users || 0;
+                document.getElementById('stat-total-surveys').innerText = data.stats.total_surveys || 0;
+                
+                const conversion = data.stats.total_users > 0 ? ((data.stats.total_surveys / data.stats.total_users) * 100).toFixed(1) : 0;
+                document.getElementById('stat-conversion').innerText = `${conversion}%`;
+                
+                document.getElementById('stat-active-posts').innerText = data.stats.active_posts || 0;
+            } catch (err) {
+                console.error("Ошибка при получении аналитики:", err);
+                showToast("Не удалось обновить аналитику", "error");
+            }
+        }
+
+        // 2. Воронка (Публикации)
+        async function fetchFunnelSteps() {
+            try {
+                const response = await fetch('/api/funnel');
+                currentFunnelData = await response.json();
+                renderFunnelTimeline(currentFunnelData);
+            } catch (err) {
+                console.error("Ошибка при получении публикаций:", err);
+                showToast("Не удалось загрузить публикации", "error");
+            }
+        }
+
+        function renderFunnelTimeline(steps) {
+            const container = document.getElementById('funnel-timeline-container');
+            container.innerHTML = '';
+            
+            if (steps.length === 0) {
+                container.innerHTML = `
+                    <div class="card" style="text-align: center; color: var(--text-secondary); padding: 40px;">
+                        <h4>Список запланированных постов пуст!</h4>
+                        <p style="margin-top: 10px; font-size: 13px;">Нажмите кнопку «Запланировать пост» вверху, чтобы добавить новую публикацию.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            steps.forEach(step => {
+                const stepCard = document.createElement('div');
+                const isCompleted = step.status === 'completed';
+                stepCard.className = `timeline-step ${isCompleted ? 'completed' : ''}`;
+                
+                let buttonMarkup = '';
+                if (step.button_text) {
+                    const previewUrl = step.button_url ? ` (${step.button_url})` : '';
+                    buttonMarkup = `
+                        <div class="step-button-preview">
+                            <div class="preview-inline-btn">
+                                🔘 ${step.button_text} <span class="preview-btn-link">${previewUrl}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // Медиа разметка
+                let mediaMarkup = '';
+                if (step.media_type && step.media_url) {
+                    let srcUrl = step.media_url;
+                    // Если это относительный локальный путь, преобразуем во внешний URL
+                    if (!srcUrl.startsWith("http")) {
+                        srcUrl = "/" + srcUrl;
+                    }
+                    
+                    if (step.media_type === 'photo') {
+                        mediaMarkup = `
+                            <div class="step-media-preview-container">
+                                <img src="${srcUrl}" class="step-media-thumb" alt="Медиавложение">
+                            </div>
+                        `;
+                    } else if (step.media_type === 'video') {
+                        mediaMarkup = `
+                            <div class="step-media-preview-container">
+                                <video src="${srcUrl}" class="step-media-thumb" controls></video>
+                            </div>
+                        `;
+                    }
+                }
+
+                // Теги информации
+                const statusTag = isCompleted ? '<span class="step-tag completed">✅ Отправлено</span>' : '<span class="step-tag active">⏳ Ожидает отправки</span>';
+                const repeatText = step.repeat_hours ? `Повтор каждые ${step.repeat_hours} ч.` : 'Единоразово';
+                const repeatTag = `<span class="step-tag">${repeatText}</span>`;
+                const firstSendTag = `<span class="step-tag time">📅 Старт: ${step.first_send_at}</span>`;
+                const nextSendTag = (!isCompleted && step.next_send_at) ? `<span class="step-tag time">⏱️ След. отправка: ${step.next_send_at}</span>` : '';
+                const typeTag = step.media_type && step.media_type !== 'text' ? `<span class="step-tag" style="border-color: #6366f1; color: #a5b4fc;">📎 ${step.media_type === 'photo' ? 'Фото' : 'Видео'}</span>` : '';
+                
+                stepCard.innerHTML = `
+                    <div class="step-badge">${isCompleted ? '✅' : '⏳'}</div>
+                    <div class="step-content-card">
+                        <div class="step-meta">
+                            <div class="step-info-tags">
+                                ${statusTag}
+                                ${firstSendTag}
+                                ${repeatTag}
+                                ${typeTag}
+                                ${nextSendTag}
+                            </div>
+                            <div class="step-actions">
+                                <button class="btn btn-test" style="padding: 6px 12px; font-size: 12px;" onclick="testFunnelStep(${step.id})">🧪 Тест</button>
+                                <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;" onclick="openStepModal('edit', ${step.id})">✏️ Изменить</button>
+                                <button class="btn btn-danger" style="padding: 6px 12px; font-size: 12px;" onclick="deleteFunnelStep(${step.id})">🗑️</button>
+                            </div>
+                        </div>
+                        ${mediaMarkup}
+                        <div class="step-body-text" style="margin-top: 8px;">${escapeHtml(step.content)}</div>
+                        ${buttonMarkup}
+                    </div>
+                `;
+                container.appendChild(stepCard);
+            });
+        }
+
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // 3. Модальные окна
+        function openStepModal(mode, msgId = null) {
+            const overlay = document.getElementById('step-modal-overlay');
+            const title = document.getElementById('modal-step-title');
+            const idInput = document.getElementById('modal-step-id');
+            const contentInput = document.getElementById('modal-step-content');
+            const datetimeInput = document.getElementById('modal-post-datetime');
+            const repeatSelect = document.getElementById('modal-post-repeat-mode');
+            const repeatHoursInput = document.getElementById('modal-post-repeat-hours');
+            const btnTextInput = document.getElementById('modal-step-btn-text');
+            const btnUrlInput = document.getElementById('modal-step-btn-url');
+            
+            const mediaTypeSelect = document.getElementById('modal-post-media-type');
+            const mediaUrlInput = document.getElementById('modal-post-media-url');
+            const fileInput = document.getElementById('modal-post-media-file');
+            const uploadPreview = document.getElementById('media-upload-preview');
+            
+            idInput.value = '';
+            contentInput.value = '';
+            datetimeInput.value = '';
+            repeatSelect.value = 'once';
+            repeatHoursInput.value = '12';
+            btnTextInput.value = '';
+            btnUrlInput.value = '';
+            
+            mediaTypeSelect.value = 'text';
+            mediaUrlInput.value = '';
+            fileInput.value = '';
+            uploadPreview.style.display = 'none';
+            uploadPreview.innerText = '';
+            
+            toggleRepeatHoursInput();
+            toggleMediaInputs();
+            
+            if (mode === 'add') {
+                title.innerText = "Запланировать публикацию";
+                const now = new Date();
+                now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+                datetimeInput.value = now.toISOString().slice(0, 16);
+            } else if (mode === 'edit' && msgId) {
+                title.innerText = "Редактировать публикацию";
+                const step = currentFunnelData.find(s => s.id === msgId);
+                if (step) {
+                    idInput.value = step.id;
+                    contentInput.value = step.content;
+                    datetimeInput.value = convertToDateTimeLocal(step.first_send_at);
+                    
+                    if (step.repeat_hours) {
+                        repeatSelect.value = 'repeat';
+                        repeatHoursInput.value = step.repeat_hours;
+                    } else {
+                        repeatSelect.value = 'once';
+                        repeatHoursInput.value = '12';
+                    }
+                    toggleRepeatHoursInput();
+                    
+                    btnTextInput.value = step.button_text || '';
+                    btnUrlInput.value = step.button_url || '';
+                    
+                    mediaTypeSelect.value = step.media_type || 'text';
+                    mediaUrlInput.value = step.media_url || '';
+                    toggleMediaInputs();
+                }
+            }
+            
+            overlay.classList.add('active');
+        }
+
+        function closeStepModal() {
+            document.getElementById('step-modal-overlay').classList.remove('active');
+        }
+
+        function wrapTextFormat(prefix, suffix) {
+            const textarea = document.getElementById('modal-step-content');
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const val = textarea.value;
+            const selected = val.substring(start, end) || 'текст';
+            const newText = prefix + selected + suffix;
+            textarea.value = val.substring(0, start) + newText + val.substring(end);
+            textarea.focus();
+            textarea.selectionStart = start + prefix.length;
+            textarea.selectionEnd = start + prefix.length + selected.length;
+        }
+
+        function getFunnelFormPayload() {
+            const content = document.getElementById('modal-step-content').value.trim();
+            const button_text = document.getElementById('modal-step-btn-text').value.trim();
+            const button_url = document.getElementById('modal-step-btn-url').value.trim();
+            const media_type = document.getElementById('modal-post-media-type').value;
+            const media_url = document.getElementById('modal-post-media-url').value.trim();
+
+            return {
+                content,
+                button_text,
+                button_url,
+                media_type,
+                media_url
+            };
+        }
+
+        async function testFunnelMessage() {
+            const payload = getFunnelFormPayload();
+
+            if (!payload.content) {
+                showToast("Введите текст сообщения для теста!", "error");
+                return;
+            }
+            if (payload.media_type !== 'text' && !payload.media_url) {
+                showToast("Укажите медиафайл для тестовой отправки!", "error");
+                return;
+            }
+
+            const btn = document.getElementById('btn-test-step');
+            btn.disabled = true;
+            btn.innerText = "🔄 Отправка...";
+
+            try {
+                const response = await fetch('/api/funnel/test', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    showToast(data.message || "Тестовое сообщение отправлено!", "success");
+                } else {
+                    showToast(data.message || "Не удалось отправить тест", "error");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Ошибка при тестовой отправке", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "🧪 Тест";
+            }
+        }
+
+        async function testFunnelStep(id) {
+            if (!confirm("Отправить тестовое сообщение этой публикации на Telegram ID 6957477607?")) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/funnel/${id}/test`, { method: 'POST' });
+                const data = await response.json();
+                if (response.ok) {
+                    showToast(data.message || "Тестовое сообщение отправлено!", "success");
+                } else {
+                    showToast(data.message || "Не удалось отправить тест", "error");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Ошибка при тестовой отправке", "error");
+            }
+        }
+
+        async function saveStepData() {
+            const id = document.getElementById('modal-step-id').value;
+            const content = document.getElementById('modal-step-content').value.trim();
+            const first_send_at = document.getElementById('modal-post-datetime').value;
+            const repeatMode = document.getElementById('modal-post-repeat-mode').value;
+            const repeatHoursVal = document.getElementById('modal-post-repeat-hours').value;
+            const button_text = document.getElementById('modal-step-btn-text').value.trim();
+            const button_url = document.getElementById('modal-step-btn-url').value.trim();
+            
+            const media_type = document.getElementById('modal-post-media-type').value;
+            const media_url = document.getElementById('modal-post-media-url').value.trim();
+            
+            if (!content) {
+                showToast("Текст сообщения/описания обязателен!", "error");
+                return;
+            }
+            if (!first_send_at) {
+                showToast("Укажите дату и время рассылки!", "error");
+                return;
+            }
+            if (media_type !== 'text' && !media_url) {
+                showToast("Загрузите файл или укажите прямую ссылку на медиа!", "error");
+                return;
+            }
+            
+            let repeat_hours = null;
+            if (repeatMode === 'repeat') {
+                repeat_hours = parseInt(repeatHoursVal) || 12;
+                if (repeat_hours < 1 || repeat_hours > 24) {
+                    showToast("Интервал повтора должен быть от 1 до 24 часов!", "error");
+                    return;
+                }
+            }
+            
+            const payload = {
+                content,
+                first_send_at,
+                repeat_hours,
+                button_text,
+                button_url,
+                media_type,
+                media_url
+            };
+            
+            const url = id ? `/api/funnel/${id}` : '/api/funnel';
+            const method = id ? 'PUT' : 'POST';
+            
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (response.ok) {
+                    showToast(id ? "Публикация успешно сохранена!" : "Публикация успешно запланирована!", "success");
+                    closeStepModal();
+                    fetchFunnelSteps();
+                } else {
+                    const err = await response.json();
+                    showToast(`Ошибка: ${err.message}`, "error");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Не удалось отправить данные", "error");
+            }
+        }
+
+        async function deleteFunnelStep(id) {
+            if (!confirm("Вы действительно хотите удалить эту публикацию?")) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/funnel/${id}`, { method: 'DELETE' });
+                if (response.ok) {
+                    showToast("Публикация удалена", "success");
+                    fetchFunnelSteps();
+                } else {
+                    showToast("Ошибка при удалении", "error");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Ошибка соединения", "error");
+            }
+        }
+
+
+
+        // 4. Результаты опросов
+        async function fetchSurveyResponses() {
+            try {
+                const response = await fetch('/api/responses');
+                const list = await response.json();
+                
+                const tableBody = document.getElementById('responses-table-body');
+                tableBody.innerHTML = '';
+                
+                if (list.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="empty-table-state">
+                                Нет заполненных анкет. Воспользуйтесь /anketa в боте
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                list.forEach(row => {
+                    const usernameMarkup = row.username ? `<span class="user-tag">@${row.username}</span>` : '—';
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${row.submitted_at}</td>
+                        <td style="font-family: monospace;">${row.user_id}</td>
+                        <td>${usernameMarkup}</td>
+                        <td style="font-weight: 500;">${escapeHtml(row.name)}</td>
+                        <td>${row.age}</td>
+                        <td>${escapeHtml(row.niche)}</td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error(err);
+                showToast("Ошибка загрузки анкет", "error");
+            }
+        }
+
+        // 5. Настройки
+        async function fetchGSheetsSettings() {
+            try {
+                const response = await fetch('/api/settings');
+                const data = await response.json();
+                
+                document.getElementById('gsheet-enabled').checked = data.gsheet_enabled;
+                document.getElementById('gsheet-id').value = data.gsheet_spreadsheet_id || '';
+                document.getElementById('gsheet-name').value = data.gsheet_sheet_name || 'Sheet1';
+                document.getElementById('settings-timezone').value = data.timezone_offset_msk !== undefined ? data.timezone_offset_msk : 0;
+                document.getElementById('settings-cdn-url').value = data.cdn_base_url || '';
+                
+                const statusDiv = document.getElementById('api-test-status');
+                statusDiv.style.display = 'none';
+                
+                const infoSpan = document.getElementById('gsheet-creds-info');
+                if (data.has_credentials) {
+                    document.getElementById('gsheet-creds').placeholder = "JSON Ключ уже настроен.";
+                    infoSpan.innerText = `[${data.display_credentials}]`;
+                    infoSpan.style.color = 'var(--success-color)';
+                } else {
+                    document.getElementById('gsheet-creds').placeholder = 'Вставьте текст JSON-файла ключа сервисного аккаунта.';
+                    infoSpan.innerText = 'Не забудьте выдать доступ "Редактор" почте сервисного аккаунта!';
+                    infoSpan.style.color = 'var(--text-secondary)';
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Не удалось загрузить настройки", "error");
+            }
+        }
+
+        async function saveGSheetsSettings() {
+            const enabled = document.getElementById('gsheet-enabled').checked;
+            const spreadsheet_id = document.getElementById('gsheet-id').value.trim();
+            const sheet_name = document.getElementById('gsheet-name').value.trim() || 'Sheet1';
+            const credentials_json = document.getElementById('gsheet-creds').value.trim();
+            const timezone_offset_msk = parseInt(document.getElementById('settings-timezone').value);
+            const cdn_base_url = document.getElementById('settings-cdn-url').value.trim();
+            
+            showToast("Сохранение настроек...", "info");
+            
+            try {
+                const response = await fetch('/api/settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        gsheet_enabled: enabled,
+                        gsheet_spreadsheet_id: spreadsheet_id,
+                        gsheet_sheet_name: sheet_name,
+                        gsheet_credentials_json: credentials_json,
+                        timezone_offset_msk: timezone_offset_msk,
+                        cdn_base_url: cdn_base_url
+                    })
+                });
+                
+                if (response.ok) {
+                    showToast("Настройки сохранены!", "success");
+                    document.getElementById('gsheet-creds').value = '';
+                    fetchGSheetsSettings();
+                } else {
+                    const err = await response.json();
+                    showToast(`Ошибка сохранения: ${err.message}`, "error");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Не удалось сохранить настройки", "error");
+            }
+        }
+
+        async function testGSheetsConnection() {
+            const spreadsheet_id = document.getElementById('gsheet-id').value.trim();
+            const credentials_json = document.getElementById('gsheet-creds').value.trim();
+            const statusDiv = document.getElementById('api-test-status');
+            
+            statusDiv.className = "api-status-info";
+            statusDiv.innerText = "🔄 Проверка подключения к Google API...";
+            statusDiv.style.display = "block";
+            
+            try {
+                const response = await fetch('/api/settings/test', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        gsheet_spreadsheet_id: spreadsheet_id,
+                        gsheet_credentials_json: credentials_json
+                    })
+                });
+                
+                const res = await response.json();
+                if (response.ok) {
+                    statusDiv.className = "api-status-info success";
+                    statusDiv.innerText = `✅ ${res.message}`;
+                    showToast("Соединение проверено!", "success");
+                } else {
+                    statusDiv.className = "api-status-info error";
+                    statusDiv.innerText = `❌ Ошибка проверки: ${res.message}`;
+                    showToast("Проверка не удалась!", "error");
+                }
+            } catch (err) {
+                console.error(err);
+                statusDiv.className = "api-status-info error";
+                statusDiv.innerText = `❌ Ошибка связи с API: ${err.message}`;
+                showToast("Ошибка тестирования подключения", "error");
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchDashboardStats();
+            
+            // Обработчик авто-конвертации форматированного текста из Telegram (спойлеры, эмодзи, жирный, курсив и др.)
+            const contentTextarea = document.getElementById('modal-step-content');
+            if (contentTextarea) {
+                contentTextarea.addEventListener('paste', function(e) {
+                    const htmlData = e.clipboardData.getData('text/html');
+                    if (!htmlData) return;
+                    
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(htmlData, 'text/html');
+                    
+                    // Проверяем наличие любого форматирования (жирный, курсив, спойлеры, ссылки, зачеркивание, код, эмодзи)
+                    const hasFormatting = doc.querySelector(
+                        'b, strong, i, em, u, s, strike, del, a, code, pre, tg-spoiler, tg-emoji, emoji, .spoiler, ' +
+                        '[data-emoji-id], [data-entity-id], [data-entity-type*="custom"], [data-entity-type*="CustomEmoji"], ' +
+                        'span[style*="blur"], span[class*="spoiler"], span[class*="emoji"], span[class*="Emoji"]'
+                    );
+                    
+                    if (hasFormatting) {
+                        e.preventDefault();
+                        const markdownText = convertDomToMarkdown(doc.body);
+                        
+                        const start = this.selectionStart;
+                        const end = this.selectionEnd;
+                        const val = this.value;
+                        
+                        this.value = val.substring(0, start) + markdownText + val.substring(end);
+                        this.selectionStart = this.selectionEnd = start + markdownText.length;
+                    }
+                });
+            }
+        });
+
+        function extractEmojiId(node) {
+            const attrs = ['emoji-id', 'data-emoji-id', 'data-entity-id', 'data-document-id'];
+            for (const attr of attrs) {
+                const value = node.getAttribute && node.getAttribute(attr);
+                if (value && /^\d+$/.test(value)) {
+                    return value;
+                }
+            }
+            const entityType = node.getAttribute && node.getAttribute('data-entity-type');
+            if (entityType && /customemoji/i.test(entityType)) {
+                const entityId = node.getAttribute('data-entity-id') || node.getAttribute('data-emoji-id');
+                if (entityId && /^\d+$/.test(entityId)) {
+                    return entityId;
+                }
+            }
+            return null;
+        }
+
+        function convertDomToMarkdown(node) {
+            if (node.nodeType === Node.TEXT_NODE) {
+                return node.textContent;
+            }
+            
+            if (node.nodeType === Node.ELEMENT_NODE) {
+                const tagName = node.tagName.toLowerCase();
+                let prefix = '';
+                let suffix = '';
+                
+                // Кастомные эмодзи Telegram (разные форматы из Desktop/Web/Mobile)
+                const emojiId = extractEmojiId(node);
+                if (emojiId && (tagName === 'tg-emoji' || tagName === 'emoji' || node.classList.contains('emoji') || node.getAttribute('data-entity-type'))) {
+                    const emojiChar = node.textContent.trim() || '⭐';
+                    return `![${emojiChar}](tg://emoji?id=${emojiId})`;
+                }
+                
+                // Переносы строк
+                if (tagName === 'br') {
+                    return '\n';
+                }
+                
+                // Проверяем спойлеры и стили
+                if (tagName === 'tg-spoiler' || node.classList.contains('spoiler') || tagName === 'spoiler' || (tagName === 'span' && node.style.filter && node.style.filter.includes('blur'))) {
+                    prefix = '||';
+                    suffix = '||';
+                } else if (tagName === 'b' || tagName === 'strong') {
+                    prefix = '**';
+                    suffix = '**';
+                } else if (tagName === 'u') {
+                    prefix = '__';
+                    suffix = '__';
+                } else if (tagName === 'i' || tagName === 'em') {
+                    prefix = '_';
+                    suffix = '_';
+                } else if (tagName === 'code') {
+                    prefix = '`';
+                    suffix = '`';
+                } else if (tagName === 's' || tagName === 'strike' || tagName === 'del') {
+                    prefix = '~~';
+                    suffix = '~~';
+                } else if (tagName === 'a' && node.getAttribute('href')) {
+                    const href = node.getAttribute('href');
+                    let linkText = '';
+                    for (let i = 0; i < node.childNodes.length; i++) {
+                        linkText += convertDomToMarkdown(node.childNodes[i]);
+                    }
+                    return `[${linkText}](${href})`;
+                }
+                
+                let childContent = '';
+                for (let i = 0; i < node.childNodes.length; i++) {
+                    childContent += convertDomToMarkdown(node.childNodes[i]);
+                }
+
+                if (tagName === 'p' || tagName === 'div') {
+                    return childContent + (childContent.endsWith('\n') ? '' : '\n');
+                }
+                
+                return prefix + childContent + suffix;
+            }
+            return '';
+        }
+    </script>
+</body>
+</html>
